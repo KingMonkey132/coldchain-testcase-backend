@@ -1,0 +1,51 @@
+services:
+  api:
+    build: .
+    container_name: cryoguard-api
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      NODE_ENV: production
+      JWT_SECRET: cryoguard-prod-secret-change-me
+      ENABLE_SIMULATOR: "true"
+      DATABASE_URL: postgresql://cryoguard:cryoguard@postgres:5432/cryoguard
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://cryoguard:cryoguard@rabbitmq:5672
+    depends_on:
+      - postgres
+      - redis
+      - rabbitmq
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: cryoguard-postgres
+    environment:
+      POSTGRES_USER: cryoguard
+      POSTGRES_PASSWORD: cryoguard
+      POSTGRES_DB: cryoguard
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./src/infrastructure/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    container_name: cryoguard-redis
+    ports:
+      - "6379:6379"
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: cryoguard-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: cryoguard
+      RABBITMQ_DEFAULT_PASS: cryoguard
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+volumes:
+  pgdata:
